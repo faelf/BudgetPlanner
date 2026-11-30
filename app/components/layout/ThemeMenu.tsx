@@ -1,72 +1,102 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark';
+type ThemeMode = 'light' | 'dark';
 
-function getCurrentTheme(): Theme {
+const THEME_STORAGE_KEY = 'theme';
+
+interface ThemeOption {
+  mode: ThemeMode;
+  label: string;
+  description: string;
+  iconClassName: string;
+}
+
+const THEME_OPTIONS: ThemeOption[] = [
+  {
+    mode: 'light',
+    label: 'Light',
+    description: 'White theme',
+    iconClassName: 'bi bi-brightness-high-fill',
+  },
+  {
+    mode: 'dark',
+    label: 'Dark',
+    description: 'Black theme',
+    iconClassName: 'bi bi-moon-stars-fill',
+  },
+];
+
+function getInitialTheme(): ThemeMode {
   return document.documentElement.dataset.bsTheme === 'dark' ? 'dark' : 'light';
 }
 
 interface ThemeMenuProps {
-  button?: boolean;
-  menuItem?: boolean;
+  variant: 'button' | 'menuItem';
 }
 
-export default function ThemeMenu({ button = false, menuItem = false }: ThemeMenuProps) {
-  const [theme, setTheme] = useState<Theme>(getCurrentTheme);
+export default function ThemeMenu({ variant }: ThemeMenuProps) {
+  const [activeTheme, setActiveTheme] = useState<ThemeMode>(getInitialTheme);
 
-  function selectTheme(next: Theme) {
-    setTheme(next);
-    document.documentElement.dataset.bsTheme = next;
+  useEffect(() => {
+    document.documentElement.dataset.bsTheme = activeTheme;
 
     try {
-      localStorage.setItem('theme', next);
+      localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
     } catch {
-      // Storage unavailable: the theme still applies for this session
+      // Storage unavailable: the theme still applies for this session.
     }
-  }
+  }, [activeTheme]);
 
-  const themeOptions = (
+  const themeOptionsMenu = (
     <div className='menu'>
-      <button className={`menu-item ${theme === 'light' ? 'selected' : ''}`} type='button' onClick={() => selectTheme('light')}>
-        <i className='bi bi-brightness-high-fill'></i>
-        <div className='menu-item-content'>
-          Light
-          <small className='menu-item-description'>White theme</small>
-        </div>
-        <i className='menu-item-check bi bi-check'></i>
-      </button>
-      <button className={`menu-item ${theme === 'dark' ? 'selected' : ''}`} type='button' onClick={() => selectTheme('dark')}>
-        <i className='bi bi-moon-stars-fill'></i>
-        <div className='menu-item-content'>
-          Dark
-          <small className='menu-item-description'>Black theme</small>
-        </div>
-        <i className='menu-item-check bi bi-check'></i>
-      </button>
+      {THEME_OPTIONS.map((option) => (
+        <button
+          key={option.mode}
+          className={`menu-item ${activeTheme === option.mode ? 'selected' : ''}`}
+          type='button'
+          onClick={() => setActiveTheme(option.mode)}
+        >
+          <i className={option.iconClassName}></i>
+          <div className='menu-item-content'>
+            {option.label}
+            <small className='menu-item-description'>{option.description}</small>
+          </div>
+          <i className='menu-item-check bi bi-check'></i>
+        </button>
+      ))}
     </div>
   );
 
-  if (button === true) {
-    return (<>
-      <button type='button' className='theme-inverse btn-text btn-sm rounded-pill' data-bs-toggle='menu' data-bs-placement='bottom' aria-expanded='false'>
-        <i className='bi bi-palette-fill'></i>
-        <span>Change Theme</span>
-      </button>
-      {themeOptions}
-    </>)
+  if (variant === 'button') {
+    return (
+      <>
+        <button
+          type='button'
+          className='theme-inverse btn-text btn-sm rounded-pill'
+          data-bs-toggle='menu'
+          data-bs-placement='bottom'
+          aria-expanded='false'
+        >
+          <i className='bi bi-palette-fill'></i>
+          <span>Change Theme</span>
+        </button>
+        {themeOptionsMenu}
+      </>
+    );
   }
 
-  if (menuItem === true) {
-    return (
-      <div className='submenu'>
-        <button className='menu-item' type='button'>
-          <i className='bi bi-palette-fill'></i>
-          <span className='menu-item-content'> Theme
-            <small className='menu-item-description'>Change between light and dark</small>
-          </span>
-        </button>
-        {themeOptions}
-      </div>
-    )
-  }
+  return (
+    <div className='submenu'>
+      <button className='menu-item' type='button'>
+        <i className='bi bi-palette-fill'></i>
+        <span className='menu-item-content'>
+          Theme
+          <small className='menu-item-description'>
+            Change between light and dark
+          </small>
+        </span>
+      </button>
+      {themeOptionsMenu}
+    </div>
+  );
 }

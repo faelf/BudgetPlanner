@@ -1,186 +1,346 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import LoadingScreen from '../components/layout/LoadingScreen.tsx';
-import ErrorScreen from '../components/layout/ErrorScreen.tsx';
-import Modal from '../components/layout/Modal.tsx';
 
-interface User {
-  id: string;
-  username: string;
-  email: string;
-}
+import ErrorScreen from '../components/layout/ErrorScreen';
+import LoadingScreen from '../components/layout/LoadingScreen';
+import Modal from '../components/layout/Modal';
+import { useCurrentUser } from '../context/currentUserContext';
+import { useToast } from '../context/toastContext';
+import {
+  deleteUserById,
+  fetchUserById,
+  updateUserById,
+} from '../services/userApi';
+import type { FieldValidationError, User } from '../types/user';
 
 export default function UserDetails() {
   const navigate = useNavigate();
   const { userId } = useParams();
-  const [user, setUser] = useState<User | null>(null);
+  const { currentUser, setCurrentUser } = useCurrentUser();
+  const { showToast } = useToast();
+
+  const [loadedUser, setLoadedUser] = useState<User | null>(null);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(Boolean(userId));
+  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(
+    userId ? null : 'User not found.'
+  );
+  const [isSavingPersonalInfo, setIsSavingPersonalInfo] = useState(false);
+  const [saveError, setSaveError] = useState<FieldValidationError | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    if (!userId) {
+      return;
+    }
 
-    async function loadUser() {
+    let isCancelled = false;
+    const targetUserId = userId;
+
+    async function loadUserDetails() {
       try {
-        const response = await fetch(`/api/user/get/${userId}`);
+        const fetchedUser = await fetchUserById(targetUserId);
 
-        if (!response.ok) {
-          throw new Error(
-            response.status === 404
-              ? 'User not found.'
-              : `Request failed with status ${response.status}`
+        if (!isCancelled) {
+          setLoadedUser(fetchedUser);
+          setUsername(fetchedUser.username);
+          setEmail(fetchedUser.email);
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          setLoadErrorMessage(
+            error instanceof Error ? error.message : 'Something went wrong'
           );
         }
-
-        const data: User = await response.json();
-
-        if (!cancelled) {
-          setUser(data);
-          setUsername(data.username);
-          setEmail(data.email);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Something went wrong');
-        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
-    loadUser();
+    loadUserDetails();
 
     return () => {
-      cancelled = true;
+      isCancelled = true;
     };
   }, [userId]);
 
-  async function handleDelete() {
-    setDeleting(true);
-    setDeleteError(null);
+  async function handleSavePersonalInfo(
+    event: React.SubmitEvent<HTMLFormElement>
+  ): Promise<void> {
+    event.preventDefault();
+
+    if (!userId) {
+      return;
+    }
+
+    setIsSavingPersonalInfo(true);
+    setSaveError(null);
 
     try {
-      const response = await fetch(`/api/user/delete/${userId}`, {
-        method: 'DELETE',
-      });
+      const updateResult = await updateUserById(userId, { username, email });
 
-      if (!response.ok) {
-        throw new Error(
-          response.status === 404
-            ? 'This user no longer exists.'
-            : `Request failed with status ${response.status}`
-        );
+      if (!updateResult.ok) {
+        setSaveError(updateResult.error);
+        showToast({
+          title: 'Update failed',
+          message: updateResult.error.message,
+          lapsed: 'Just now',
+          themeVariant: 'danger',
+        });
+        return;
       }
 
-      navigate('/users', { replace: true });
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Something went wrong');
-      setDeleting(false);
+      setLoadedUser(updateResult.user);
+      setUsername(updateResult.user.username);
+      setEmail(updateResult.user.email);
+
+      if (currentUser && updateResult.user.id === currentUser.id) {
+        setCurrentUser(updateResult.user);
+      }
+
+      showToast({
+        title: 'User updated',
+        message: 'User details updated successfully.',
+        lapsed: 'Just now',
+        themeVariant: 'success',
+      });
+    } catch {
+      const connectionError: FieldValidationError = {
+        field: 'form',
+        message: 'Unable to connect to the server',
+      };
+      setSaveError(connectionError);
+      showToast({
+        title: 'Update failed',
+        message: connectionError.message,
+        lapsed: 'Just now',
+        themeVariant: 'danger',
+      });
+    } finally {
+      setIsSavingPersonalInfo(false);
     }
   }
 
-  if (loading) return <LoadingScreen message='Loading user...' />;
-  if (loadError) return <ErrorScreen />;
+  async function handleDeleteUser() {
+    if (!userId) {
+      return;
+    }
+
+    setIsDeleting(true);
+
+    try {
+      await deleteUserById(userId);
+
+      showToast({
+        title: 'User deleted',
+        message: `${loadedUser?.username ?? 'User'} was deleted successfully.`,
+        lapsed: 'Just now',
+        themeVariant: 'success',
+      });
+
+      if (currentUser && userId === currentUser.id) {
+        setCurrentUser(null);
+        navigate('/auth', { replace: true });
+        return;
+      }
+
+      navigate('/users', { replace: true });
+    } catch (error) {
+      showToast({
+        title: 'Delete failed',
+        message:
+          error instanceof Error ? error.message : 'Something went wrong',
+        lapsed: 'Just now',
+        themeVariant: 'danger',
+      });
+      setIsDeleting(false);
+    }
+  }
+
+  function handleUsernameChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setUsername(event.target.value);
+
+    if (saveError?.field === 'username' || saveError?.field === 'form') {
+      setSaveError(null);
+    }
+  }
+
+  function handleEmailChange(event: React.ChangeEvent<HTMLInputElement>) {
+    setEmail(event.target.value);
+
+    if (saveError?.field === 'email' || saveError?.field === 'form') {
+      setSaveError(null);
+    }
+  }
+
+  function handleResetPersonalInfo() {
+    setUsername(loadedUser?.username ?? '');
+    setEmail(loadedUser?.email ?? '');
+    setSaveError(null);
+  }
+
+  if (isLoading) {
+    return <LoadingScreen message='Loading user...' />;
+  }
+
+  if (loadErrorMessage) {
+    return <ErrorScreen message={loadErrorMessage} />;
+  }
+
+  const hasPersonalInfoChanges =
+    username !== (loadedUser?.username ?? '') ||
+    email !== (loadedUser?.email ?? '');
+  const isUsernameInvalid = saveError?.field === 'username';
+  const isEmailInvalid = saveError?.field === 'email';
 
   return (
     <div className='2xl:container'>
-      <div className='d-flex justify-content-between align-items-center mb-5 bg-1 rounded-8 p-5 shadow-lg'>
+      <div className='d-flex justify-content-between align-items-center mb-5'>
         <div>
           <h2>User Details</h2>
           <p className='text-secondary mb-0'>Manage user information</p>
         </div>
 
         <Modal
-          id='deleteUserDialog'
-          theme='danger'
-          buttonLabel={<><i className='bi bi-trash me-2'></i>Delete User</>}
+          dialogId='deleteUserDialog'
+          themeVariant='danger'
+          triggerLabel={
+            <>
+              <i className='bi bi-trash'></i>Delete User
+            </>
+          }
           title='Delete user'
           message='This will permanently delete this user. This cannot be undone.'
-          footer={
-            <button type='button' className='theme-danger btn-solid' onClick={handleDelete} disabled={deleting} >
-            {deleting ? 'Deleting...' : 'Delete'}
+          footerActions={
+            <button
+              type='button'
+              className='theme-danger btn-solid'
+              onClick={handleDeleteUser}
+              disabled={isDeleting}
+            >
+              {isDeleting ? 'Deleting...' : 'Delete'}
             </button>
           }
         />
       </div>
 
-      {deleteError && <p className='text-danger'>{deleteError}</p>}
-
-      <div className="bg-1 p-5 shadow-lg bg-1 rounded-8">
-        <h4 className='mb-5'>Login Information</h4>
-        <div className='row'>
-          {/* Personal information */}
-          <div className='md:col-6'>
-            <form className='h-100'>
-              <div className='mb-5'>
-                <label htmlFor='userId' className='form-label'>User ID</label>
-                <input type='text' className='form-control' id='userId' value={userId ?? ''} disabled />
-              </div>
-              <div className='mb-5'>
-                <label htmlFor='username' className='form-label'>Username</label>
+      <div className='accordion accordion-gap'>
+        <details className='accordion-item' name='user-detail-section' open>
+          <summary className='accordion-header'>
+            <span className='bi bi-box-arrow-in-right me-3'></span>Login
+            Information
+            <svg
+              className='accordion-icon'
+              xmlns='http://www.w3.org/2000/svg'
+              viewBox='0 0 16 16'
+            >
+              <path d='m2 5 6 6 6-6' />
+            </svg>
+          </summary>
+          <div className='accordion-body'>
+            <form className='row' onSubmit={handleSavePersonalInfo}>
+              <div className='form-field col-6 mb-5'>
+                <label htmlFor='username' className='form-label'>
+                  Username
+                </label>
                 <input
                   type='text'
-                  className='form-control'
+                  className={`form-control${isUsernameInvalid ? ' is-invalid' : ''}`}
                   id='username'
                   placeholder='Enter username'
                   value={username}
-                  onChange={(e) => setUsername(e.target.value)}
+                  onChange={handleUsernameChange}
                 />
               </div>
-              <div className='mb-5'>
-                <label htmlFor='email' className='form-label'> Email Address </label>
+
+              <div className='form-field col-6 mb-5'>
+                <label htmlFor='email' className='form-label'>
+                  Email Address
+                </label>
                 <input
                   type='email'
-                  className='form-control'
+                  className={`form-control${isEmailInvalid ? ' is-invalid' : ''}`}
                   id='email'
                   placeholder='Enter email address'
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={handleEmailChange}
                 />
               </div>
+
               <div className='d-flex justify-content-end gap-3'>
                 <button
                   type='button'
-                  className='btn-solid theme-secondary'
-                  onClick={() => {
-                    setUsername(user?.username ?? '');
-                    setEmail(user?.email ?? '');
-                  }}
+                  className='theme-secondary btn-outline'
+                  onClick={handleResetPersonalInfo}
+                  disabled={isSavingPersonalInfo || !hasPersonalInfoChanges}
                 >
-                  <i className='bi bi-arrow-counterclockwise me-2'></i>
+                  <i className='bi bi-arrow-counterclockwise'></i>
                   Reset
                 </button>
-                <button type='submit' className='btn-solid theme-primary'>
-                  <i className='bi bi-check-lg me-2'></i>
-                  Save Changes
+                <button
+                  type='submit'
+                  className='theme-primary btn-solid'
+                  disabled={isSavingPersonalInfo || !hasPersonalInfoChanges}
+                >
+                  <i className='bi bi-floppy'></i>
+                  {isSavingPersonalInfo ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
             </form>
           </div>
-          {/* Password management */}
-          <div className='md:col-6'>
-            <form className='h-100 d-flex flex-column'>
-              <div className='mb-5'>
-                <label htmlFor='newPassword' className='form-label'> New Password </label>
-                <input type='password' className='form-control' id='newPassword' placeholder='Enter new password' autoComplete='new-password' />
+        </details>
+
+        <details className='accordion-item' name='user-detail-section'>
+          <summary className='accordion-header'>
+            <span className='bi bi-key me-3'></span>Update Password
+            <svg
+              className='accordion-icon'
+              xmlns='http://www.w3.org/2000/svg'
+              viewBox='0 0 16 16'
+            >
+              <path d='m2 5 6 6 6-6' />
+            </svg>
+          </summary>
+          <div className='accordion-body'>
+            <form className='row'>
+              <div className='form-field col-6 mb-5'>
+                <label htmlFor='newPassword' className='form-label'>
+                  New Password
+                </label>
+                <input
+                  type='password'
+                  className='form-control'
+                  id='newPassword'
+                  placeholder='Enter new password'
+                  autoComplete='new-password'
+                />
               </div>
-              <div className='mb-5'>
-                <label htmlFor='confirmPassword' className='form-label'> Confirm New Password </label>
-                <input type='password' className='form-control' id='confirmPassword' placeholder='Confirm new password' autoComplete='new-password' />
+
+              <div className='form-field col-6 mb-5'>
+                <label htmlFor='confirmPassword' className='form-label'>
+                  Confirm New Password
+                </label>
+                <input
+                  type='password'
+                  className='form-control'
+                  id='confirmPassword'
+                  placeholder='Confirm new password'
+                  autoComplete='new-password'
+                />
               </div>
+
               <div className='d-flex justify-content-end gap-3 mt-auto'>
-                <button type='submit' className='btn-solid theme-secondary'>
-                  <i className='bi bi-key me-2'></i>
-                  Update Password
+                <button type='submit' className='theme-primary btn-solid'>
+                  <i className='bi bi-floppy'></i>
+                  Save
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </details>
       </div>
     </div>
   );

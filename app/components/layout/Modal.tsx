@@ -1,40 +1,47 @@
 import type { ReactNode } from 'react';
 
 interface ModalProps {
-  id: string;
-  theme: string;
-  buttonLabel: ReactNode;
+  dialogId: string;
+  themeVariant: string;
+  triggerLabel: ReactNode;
   title: string;
   message: string;
-  footer: ReactNode;
+  footerActions: ReactNode;
 }
 
-export default function Modal({ id, theme, buttonLabel, title, message, footer }: ModalProps) {
+export default function Modal({
+  dialogId,
+  themeVariant,
+  triggerLabel,
+  title,
+  message,
+  footerActions,
+}: ModalProps) {
   return (
     <>
       <button
         type='button'
-        className={`btn-outline theme-${theme}`}
+        className={`btn-text theme-${themeVariant}`}
         data-bs-toggle='dialog'
-        data-bs-target={`#${id}`}
+        data-bs-target={`#${dialogId}`}
         data-bs-backdrop='static'
       >
-        {buttonLabel}
+        {triggerLabel}
       </button>
 
-      <dialog className='dialog dialog-slide-down' id={id}>
+      <dialog className='dialog dialog-slide-down' id={dialogId}>
         <div className='dialog-header'>
           <h1 className='dialog-title'>{title}</h1>
-          <button type='button' className='btn-close' data-bs-dismiss='dialog' aria-label='Close'></button>
+          <button type='button' className='btn-close' data-bs-dismiss='dialog' aria-label='Close' ></button>
         </div>
+
         <div className='dialog-body'>
           <p>{message}</p>
         </div>
+
         <div className='dialog-footer'>
-          <button type='button' className='theme-secondary btn-outline' data-bs-dismiss='dialog'>
-            Cancel
-          </button>
-          {footer}
+          <button type='button' className='theme-secondary btn-outline' data-bs-dismiss='dialog' >Cancel</button>
+          {footerActions}
         </div>
       </dialog>
     </>

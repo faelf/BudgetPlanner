@@ -1,10 +1,13 @@
 import os
 from pathlib import Path
 
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-ENV_FILE = os.getenv('ENV_FILE', '.env')
+PROJECT_ROOT_DIR = Path(__file__).resolve().parents[2]
+ENVIRONMENT_FILE_NAME = os.getenv('ENV_FILE', '.env')
+
+SESSION_COOKIE_NAME = 'session_id'
+SESSION_DURATION_DAYS = 1
 
 
 class Settings(BaseSettings):
@@ -13,8 +16,8 @@ class Settings(BaseSettings):
     COOKIE_SECURE: bool = False
     API_URL: str
 
-    class Config:
-        env_file = BASE_DIR / ENV_FILE
-
+    model_config = SettingsConfigDict(
+        env_file = PROJECT_ROOT_DIR / ENVIRONMENT_FILE_NAME,
+    )
 
 settings = Settings()

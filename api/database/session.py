@@ -1,43 +1,41 @@
+from collections.abc import Generator
+
 from sqlalchemy import create_engine
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
 from api.core.config import settings
 
-class Base(DeclarativeBase):
-    """
-    Shared base class for all SQLAlchemy models.
 
-    All models must inherit from this class so their tables
-    are registered with SQLAlchemy metadata.
-    """
+class Base(DeclarativeBase):
+    """Shared base class for all SQLAlchemy ORM models."""
+
     pass
 
-connect_args = {}
+
+engine_connect_args: dict[str, bool] = {}
 
 if settings.DATABASE_URL.startswith('sqlite'):
-    connect_args = {
-        # Allow SQLite connections to be used across threads.
+    engine_connect_args = {
+        # Allow SQLite connections to be shared across request threads.
         'check_same_thread': False,
     }
 
 engine = create_engine(
     settings.DATABASE_URL,
-    connect_args = connect_args,
+    connect_args=engine_connect_args,
 )
 
-LocalSession = sessionmaker(
-    autocommit = False,
-    autoflush = False,
-    bind = engine,
+SessionFactory = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
 )
 
-def get_database():
-    """
-    FastAPI dependency that provides a database session per request.
 
-    The session is closed after the request completes, even if an exception occurs.
-    """
-    database = LocalSession()
+def get_database_session() -> Generator[Session, None, None]:
+    """Provide a scoped SQLAlchemy session per FastAPI request."""
+    database_session = SessionFactory()
     try:
-        yield database
+        yield database_session
     finally:
-        database.close()
+        database_session.close()

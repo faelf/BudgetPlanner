@@ -1,122 +1,141 @@
 import { useState } from 'react';
 
+import { registerUser } from '../../services/userApi';
+import type {
+  FieldValidationError,
+  RegistrationPayload,
+} from '../../types/user';
+
 interface RegisterProps {
   onSwitchToLogin: () => void;
 }
 
-interface RegisterForm {
-  username: string;
-  email: string;
-  password: string;
-};
-
-type FormError = {
-  field: string;
-  message: string;
-};
-
 export default function Register({ onSwitchToLogin }: RegisterProps) {
-
-  const [error, setError] = useState<FormError | null>(null);
-
-  const [form, setForm] = useState<RegisterForm>({
+  const [validationError, setValidationError] =
+    useState<FieldValidationError | null>(null);
+  const [formData, setFormData] = useState<RegistrationPayload>({
     username: '',
     email: '',
     password: '',
   });
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
 
-    setForm((prev) => ({ ...prev, [name]: value, }));
+    setFormData((previousFormData) => ({
+      ...previousFormData,
+      [name]: value,
+    }));
 
-    if (error?.field === name) { setError(null); }
+    if (validationError?.field === name) {
+      setValidationError(null);
+    }
   }
 
-  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  async function handleFormSubmit(
+    event: React.SubmitEvent<HTMLFormElement>
+  ): Promise<void> {
     event.preventDefault();
 
     try {
-      const response = await fetch('/api/user/create', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(form),
-      });
+      const registrationResult = await registerUser(formData);
 
-      const data = await response.json();
-
-      if (!response.ok) { setError(data.detail); return }
+      if (!registrationResult.ok) {
+        setValidationError(registrationResult.error);
+        return;
+      }
 
       onSwitchToLogin();
-
     } catch {
-      setError({
+      setValidationError({
         field: 'form',
         message: 'Unable to connect to the server',
       });
     }
   }
 
+  const isUsernameInvalid = validationError?.field === 'username';
+  const isEmailInvalid = validationError?.field === 'email';
+
   return (
-    <form className='form-grid bg-1 shadow-lg' onSubmit={handleSubmit}>
+    <form className='form-grid bg-1 shadow-lg' onSubmit={handleFormSubmit}>
       <h2 className='m-0'>Register</h2>
-      <label className={`form-control form-adorn ${ error?.field === 'username' ? 'is-invalid' : '' } `}>
+
+      <label
+        className={`form-control form-adorn${isUsernameInvalid ? ' is-invalid' : ''}`}
+      >
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className="bi bi-person-fill"></i>
+          <i className='bi bi-person-fill'></i>
         </div>
         <input
           className='form-ghost'
           type='text'
           name='username'
           placeholder='Enter your username'
-          value={form.username}
-          onChange={handleChange}
+          value={formData.username}
+          onChange={handleInputChange}
           autoComplete='username'
         />
       </label>
 
-      <label className={`form-control form-adorn ${ error?.field === 'email' ? 'is-invalid' : '' } `}>
+      <label
+        className={`form-control form-adorn${isEmailInvalid ? ' is-invalid' : ''}`}
+      >
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className="bi bi-envelope-fill"></i>
+          <i className='bi bi-envelope-fill'></i>
         </div>
         <input
           className='form-ghost'
           type='email'
           name='email'
-          placeholder={ error?.field === 'email' ? error.message : 'Enter your email' }
-          value={form.email}
-          onChange={handleChange}
+          placeholder={
+            isEmailInvalid ? validationError.message : 'Enter your email'
+          }
+          value={formData.email}
+          onChange={handleInputChange}
           autoComplete='email'
         />
       </label>
 
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className="bi bi-key-fill"></i>
+          <i className='bi bi-key-fill'></i>
         </div>
         <input
           className='form-ghost'
           type='password'
           name='password'
           placeholder='Enter your password'
-          value={form.password}
-          onChange={handleChange}
+          value={formData.password}
+          onChange={handleInputChange}
           autoComplete='new-password'
         />
       </label>
 
-      <button type='submit' className='theme-inverse btn-solid btn-styled w-100'>Register</button>
+      <button
+        type='submit'
+        className='theme-inverse btn-solid btn-styled w-100'
+      >
+        Register
+      </button>
 
-      {error && (
+      {validationError && (
         <div className='alert theme-danger d-flex align-items-center'>
-          <i className="bi bi-exclamation-circle-fill"></i>
-          <p>{error.message}</p>
+          <i className='bi bi-exclamation-circle-fill'></i>
+          <p>{validationError.message}</p>
         </div>
       )}
 
-      <p className='d-flex align-items-center justify-content-center'> Already have an account ?{' '} <button type='button' className='btn btn-link' onClick={onSwitchToLogin}> Login </button> </p>
+      <p className='d-flex align-items-center justify-content-center'>
+        Already have an account?{' '}
+        <button
+          type='button'
+          className='btn btn-link'
+          onClick={onSwitchToLogin}
+        >
+          Login
+        </button>
+      </p>
     </form>
   );
 }

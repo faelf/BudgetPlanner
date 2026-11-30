@@ -1,14 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
-from api.database.session import get_database
-from api.models.user import User
-from api.schemas.user import UserResponse, UserNotFound
 from uuid import UUID
 
-# Defined in __init__.py
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from api.database.models.user import User
+from api.database.schema.general import ErrorDetailResponse
+from api.database.schema.user import UserResponse
+from api.database.session import get_database_session
+
 router = APIRouter()
 
-ROUTER_CONFIG = {
+GET_ALL_USERS_ENDPOINT_CONFIG = {
     'response_model': list[UserResponse],
     'status_code': 200,
     'summary': 'Get all users',
@@ -20,31 +22,14 @@ ROUTER_CONFIG = {
     },
 }
 
-@router.get('/get/all', **ROUTER_CONFIG)
-def get_all_users(db: Session = Depends(get_database)):
-    """
-    # Retrieves all user accounts
+@router.get('/get/all', **GET_ALL_USERS_ENDPOINT_CONFIG)
+def get_all_users(
+    database_session: Session = Depends(get_database_session),
+) -> list[User]:
+    """Retrieve all registered user accounts."""
+    return database_session.query(User).all()
 
-    ## 1. Database session
-    - `db: Session = Depends(get_database)`
-    - FastAPI calls `get_database()` and injects the yielded session.
-    - The session is closed after the request is completed.
-
-    ## 2. Query the database
-    - `db.query(User).all()` returns every row in the users table.
-    - An empty list is returned if there are no users (not an error).
-
-    ## 3. Response serialisation
-    - Each `User` object is converted using the `UserResponse` schema.
-    - Sensitive fields such as `password_hash` are excluded, provided
-      they are not defined in `UserResponse`.
-    """
-
-    users = db.query(User).all()
-
-    return users
-
-GET_ONE_CONFIG = {
+GET_USER_BY_ID_ENDPOINT_CONFIG = {
     'response_model': UserResponse,
     'status_code': 200,
     'summary': 'Get a user by ID',
@@ -54,35 +39,25 @@ GET_ONE_CONFIG = {
             'description': 'The requested user.',
         },
         404: {
-            'model': UserNotFound,
+            'model': ErrorDetailResponse,
             'description': 'User not found.',
         },
     },
 }
 
-@router.get('/get/{user_id}', **GET_ONE_CONFIG)
-def get_user(user_id: UUID, db: Session = Depends(get_database)):
-    """
-    # Retrieves a single user account
+@router.get('/get/{user_id}', **GET_USER_BY_ID_ENDPOINT_CONFIG)
+def get_user_by_id(
+    user_id: UUID,
+    database_session: Session = Depends(get_database_session),
+) -> User:
+    """Retrieve a single user account by its UUID."""
+    matching_user = (
+        database_session.query(User)
+        .filter(User.id == user_id)
+        .first()
+    )
 
-    ## 1. Request validation
-    - `user_id: UUID`
-    - A malformed UUID returns a `422` before the endpoint runs.
+    if not matching_user:
+        raise HTTPException(status_code=404, detail='User not found')
 
-    ## 2. Find the user
-    - The user is retrieved using their UUID.
-    - A `404` response is returned if the user does not exist.
-
-    ## 3. Response serialisation
-    - The `User` object is converted using the `UserResponse` schema.
-    """
-
-    user = db.query(User).filter(User.id == user_id).first()
-
-    if not user:
-        raise HTTPException(
-            status_code = 404,
-            detail = 'User not found',
-        )
-
-    return user
+    return matching_user

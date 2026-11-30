@@ -1,75 +1,77 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import Table from '../components/content/Table.tsx';
-import LoadingScreen from '../components/layout/LoadingScreen.tsx';
-import ErrorScreen from '../components/layout/ErrorScreen.tsx';
+import Table from '../components/content/Table';
+import type { TableColumn, TableRow } from '../components/content/Table';
+import ErrorScreen from '../components/layout/ErrorScreen';
+import LoadingScreen from '../components/layout/LoadingScreen';
+import { fetchAllUsers } from '../services/userApi';
+import type { User } from '../types/user';
 
-// Matches UserResponse from the backend.
-interface User {
-  id: string;
-  username: string;
-  email: string;
-}
-
-// Describes the columns displayed in the table.
-// The ID is intentionally excluded.
-const columns = [
+const USER_TABLE_COLUMNS: TableColumn[] = [
   { key: 'username', label: 'Username' },
   { key: 'email', label: 'Email Address' },
 ];
 
 export default function Users() {
   const [users, setUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const navigate = useNavigate();
 
-  // Fetches all users from the backend.
   useEffect(() => {
+    let isCancelled = false;
+
     async function loadUsers() {
       try {
-        const response = await fetch('/api/user/get/all', {
-          credentials: 'include',
-        });
+        const fetchedUsers = await fetchAllUsers();
 
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
+        if (!isCancelled) {
+          setUsers(fetchedUsers);
         }
-
-        const data: User[] = await response.json();
-        setUsers(data);
-
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Something went wrong');
+      } catch (error) {
+        if (!isCancelled) {
+          setErrorMessage(
+            error instanceof Error ? error.message : 'Something went wrong'
+          );
+        }
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
       }
     }
 
     loadUsers();
+
+    return () => {
+      isCancelled = true;
+    };
   }, []);
 
-  // Maps user data into table rows.
-  // The ID is retained for navigation but isn't displayed.
-  const rows = users.map((u) => ({
-    id: u.id,
-    username: u.username,
-    email: u.email,
+  const userTableRows: TableRow[] = users.map((user) => ({
+    id: user.id,
+    username: user.username,
+    email: user.email,
   }));
 
-  if (loading) return <LoadingScreen message='Loading users table ...' />;
-  if (error) return <ErrorScreen />;
+  if (isLoading) {
+    return <LoadingScreen message='Loading users table...' />;
+  }
+
+  if (errorMessage) {
+    return <ErrorScreen message={errorMessage} />;
+  }
 
   return (
     <div className='2xl:container'>
       <h2>Users</h2>
 
       <Table
-        columns={columns}
-        rows={rows}
-        onRowClick={(row) => navigate(`/users/${row.id}`)}
+        columns={USER_TABLE_COLUMNS}
+        rows={userTableRows}
+        onRowClick={(selectedRow) => navigate(`/users/${selectedRow.id}`)}
       />
     </div>
   );

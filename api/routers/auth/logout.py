@@ -1,14 +1,15 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
-from api.core.dependencies import get_current_session
-from api.database.session import get_database
-from api.models.session import UserSession
-from api.schemas.general import DescriptionResponse
 
-# Defined in __init__.py
+from api.core.config import SESSION_COOKIE_NAME
+from api.core.dependencies import get_current_session
+from api.database.models.session import UserSession
+from api.database.schema.general import DescriptionResponse, ErrorDetailResponse
+from api.database.session import get_database_session
+
 router = APIRouter()
 
-ROUTER_CONFIG = {
+LOGOUT_ENDPOINT_CONFIG = {
     'response_model': DescriptionResponse,
     'status_code': 200,
     'summary': 'Log out the current user',
@@ -18,32 +19,22 @@ ROUTER_CONFIG = {
             'description': 'Session ended successfully.',
         },
         401: {
-            'model': DescriptionResponse,
+            'model': ErrorDetailResponse,
             'description': 'Authentication is required.',
         },
     },
 }
 
 
-@router.post('/logout', **ROUTER_CONFIG)
-def logout(response: Response, user_session: UserSession = Depends(get_current_session), database: Session = Depends(get_database)):
-    """
-    # Ends the current session.
+@router.post('/logout', **LOGOUT_ENDPOINT_CONFIG)
+def logout_user(
+    response: Response,
+    active_session: UserSession = Depends(get_current_session),
+    database_session: Session = Depends(get_database_session),
+) -> DescriptionResponse:
+    """Revoke the current user session in the database and clear the session cookie."""
+    database_session.delete(active_session)
+    database_session.commit()
+    response.delete_cookie(key=SESSION_COOKIE_NAME)
 
-    ## 1. Authentication
-    - `user_session: UserSession = Depends(get_current_session)`
-    - The current session must be valid to log out.
-
-    ## 2. Delete the session
-    - The `UserSession` row is deleted from the database.
-    - This immediately revokes the session, it can no longer be used.
-
-    ## 3. Clear the cookie
-    - The `session_id` cookie is cleared from the browser.
-    """
-
-    database.delete(user_session)
-    database.commit()
-    response.delete_cookie(key='session_id')
-
-    return {'description': 'Logged out successfully'}
+    return DescriptionResponse(description='Logged out successfully')

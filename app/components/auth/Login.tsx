@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-interface LoginForm {
-  username: string;
-  password: string;
-}
+import { loginUser } from '../../services/authApi';
+import type { LoginCredentials } from '../../types/user';
 
 interface LoginProps {
   onSwitchToRegister: () => void;
@@ -13,76 +11,106 @@ interface LoginProps {
 export default function Login({ onSwitchToRegister }: LoginProps) {
   const navigate = useNavigate();
 
-  const [error, setError] = useState<string | null>(null);
-
-  const [form, setForm] = useState<LoginForm>({
-    username: "",
-    password: "",
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [credentials, setCredentials] = useState<LoginCredentials>({
+    username: '',
+    password: '',
   });
 
-  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
+  function handleInputChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
 
-    setForm({
-      ...form,
+    setCredentials((previousCredentials) => ({
+      ...previousCredentials,
       [name]: value,
-    });
+    }));
 
-    setError(null);
+    setErrorMessage(null);
   }
 
-  async function submit( event: React.SubmitEvent<HTMLFormElement> ): Promise<void> {
+  async function handleFormSubmit(
+    event: React.SubmitEvent<HTMLFormElement>
+  ): Promise<void> {
     event.preventDefault();
 
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        credentials: 'include',
-        body: JSON.stringify(form),
-      });
+      const loginResult = await loginUser(credentials);
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.detail);
+      if (!loginResult.ok) {
+        setErrorMessage(loginResult.errorMessage);
         return;
       }
 
       navigate('/dashboard');
-
     } catch {
-      setError('Unable to connect to the server');
+      setErrorMessage('Unable to connect to the server');
     }
   }
-  
+
   return (
-    <form className='form-grid bg-1 shadow-lg' onSubmit={submit} autoComplete='on'>
+    <form
+      className='form-grid bg-1 shadow-lg'
+      onSubmit={handleFormSubmit}
+      autoComplete='on'
+    >
       <h2 className='m-0'>Login</h2>
+
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className="bi bi-person-fill"></i>
+          <i className='bi bi-person-fill'></i>
         </div>
-        <input className='form-ghost' type='text' name='username' id='username-input' placeholder='Enter your username' autoComplete='username' value={form.username} onChange={handleChange}/>
+        <input
+          className='form-ghost'
+          type='text'
+          name='username'
+          id='username-input'
+          placeholder='Enter your username'
+          autoComplete='username'
+          value={credentials.username}
+          onChange={handleInputChange}
+        />
       </label>
+
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className="bi bi-key-fill"></i>
+          <i className='bi bi-key-fill'></i>
         </div>
-        <input className='form-ghost' type='password' name='password' id='password-input' placeholder='Enter your password' autoComplete='current-password' value={form.password} onChange={handleChange}/>
+        <input
+          className='form-ghost'
+          type='password'
+          name='password'
+          id='password-input'
+          placeholder='Enter your password'
+          autoComplete='current-password'
+          value={credentials.password}
+          onChange={handleInputChange}
+        />
       </label>
-      <button type='submit' className='theme-inverse btn-solid btn-styled w-100'>Login</button>
-      {error && (
+
+      <button
+        type='submit'
+        className='theme-inverse btn-solid btn-styled w-100'
+      >
+        Login
+      </button>
+
+      {errorMessage && (
         <div className='alert theme-danger d-flex align-items-center'>
-          <i className="bi bi-exclamation-circle-fill"></i>
-          <p>{error}</p>
+          <i className='bi bi-exclamation-circle-fill'></i>
+          <p>{errorMessage}</p>
         </div>
       )}
+
       <p className='d-flex align-items-center justify-content-center'>
-        Don't have an account ?{' '} <button type='button' className='btn btn-link' onClick={onSwitchToRegister}> Register </button>
+        Don&apos;t have an account?{' '}
+        <button
+          type='button'
+          className='btn btn-link'
+          onClick={onSwitchToRegister}
+        >
+          Register
+        </button>
       </p>
     </form>
-  )
+  );
 }

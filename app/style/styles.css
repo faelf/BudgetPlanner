@@ -31,6 +31,11 @@ table tr:last-child > td {
   border-bottom: none;
 }
 
+.nav-link {
+  display: flex;
+  align-items: center;
+}
+
 .cursor-pointer {
   cursor: pointer;
 }
@@ -42,4 +47,11 @@ table tr:last-child > td {
   max-width: 350px;
   padding: 1.5rem;
   border-radius: 1rem;
+}
+
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
