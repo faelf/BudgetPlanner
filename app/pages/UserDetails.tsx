@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { KeyRound, LogIn, RotateCcw, Save, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import ErrorScreen from '../components/layout/ErrorScreen';
@@ -6,11 +7,7 @@ import LoadingScreen from '../components/layout/LoadingScreen';
 import Modal from '../components/layout/Modal';
 import { useCurrentUser } from '../context/currentUserContext';
 import { useToast } from '../context/toastContext';
-import {
-  deleteUserById,
-  fetchUserById,
-  updateUserById,
-} from '../services/userApi';
+import { deleteUserById, fetchUserById, updateUserById } from '../services/userApi';
 import type { FieldValidationError, User } from '../types/user';
 
 export default function UserDetails() {
@@ -23,9 +20,7 @@ export default function UserDetails() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(Boolean(userId));
-  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(
-    userId ? null : 'User not found.'
-  );
+  const [loadErrorMessage, setLoadErrorMessage] = useState<string | null>(userId ? null : 'User not found.');
   const [isSavingPersonalInfo, setIsSavingPersonalInfo] = useState(false);
   const [saveError, setSaveError] = useState<FieldValidationError | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -49,9 +44,7 @@ export default function UserDetails() {
         }
       } catch (error) {
         if (!isCancelled) {
-          setLoadErrorMessage(
-            error instanceof Error ? error.message : 'Something went wrong'
-          );
+          setLoadErrorMessage(error instanceof Error ? error.message : 'Something went wrong');
         }
       } finally {
         if (!isCancelled) {
@@ -67,9 +60,7 @@ export default function UserDetails() {
     };
   }, [userId]);
 
-  async function handleSavePersonalInfo(
-    event: React.SubmitEvent<HTMLFormElement>
-  ): Promise<void> {
+  async function handleSavePersonalInfo(event: React.SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
     if (!userId) {
@@ -151,8 +142,7 @@ export default function UserDetails() {
     } catch (error) {
       showToast({
         title: 'Delete failed',
-        message:
-          error instanceof Error ? error.message : 'Something went wrong',
+        message: error instanceof Error ? error.message : 'Something went wrong',
         lapsed: 'Just now',
         themeVariant: 'danger',
       });
@@ -190,9 +180,7 @@ export default function UserDetails() {
     return <ErrorScreen message={loadErrorMessage} />;
   }
 
-  const hasPersonalInfoChanges =
-    username !== (loadedUser?.username ?? '') ||
-    email !== (loadedUser?.email ?? '');
+  const hasPersonalInfoChanges = username !== (loadedUser?.username ?? '') || email !== (loadedUser?.email ?? '');
   const isUsernameInvalid = saveError?.field === 'username';
   const isEmailInvalid = saveError?.field === 'email';
 
@@ -209,18 +197,14 @@ export default function UserDetails() {
           themeVariant='danger'
           triggerLabel={
             <>
-              <i className='bi bi-trash'></i>Delete User
+              <Trash2 size='1em' aria-hidden='true' />
+              Delete User
             </>
           }
           title='Delete user'
           message='This will permanently delete this user. This cannot be undone.'
           footerActions={
-            <button
-              type='button'
-              className='theme-danger btn-solid'
-              onClick={handleDeleteUser}
-              disabled={isDeleting}
-            >
+            <button type='button' className='theme-danger btn-solid' onClick={handleDeleteUser} disabled={isDeleting}>
               {isDeleting ? 'Deleting...' : 'Delete'}
             </button>
           }
@@ -230,13 +214,9 @@ export default function UserDetails() {
       <div className='accordion accordion-gap'>
         <details className='accordion-item' name='user-detail-section' open>
           <summary className='accordion-header'>
-            <span className='bi bi-box-arrow-in-right me-3'></span>Login
-            Information
-            <svg
-              className='accordion-icon'
-              xmlns='http://www.w3.org/2000/svg'
-              viewBox='0 0 16 16'
-            >
+            <LogIn size='1em' className='me-3' aria-hidden='true' />
+            Login Information
+            <svg className='accordion-icon' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>
               <path d='m2 5 6 6 6-6' />
             </svg>
           </summary>
@@ -277,15 +257,11 @@ export default function UserDetails() {
                   onClick={handleResetPersonalInfo}
                   disabled={isSavingPersonalInfo || !hasPersonalInfoChanges}
                 >
-                  <i className='bi bi-arrow-counterclockwise'></i>
+                  <RotateCcw size='1em' aria-hidden='true' />
                   Reset
                 </button>
-                <button
-                  type='submit'
-                  className='theme-primary btn-solid'
-                  disabled={isSavingPersonalInfo || !hasPersonalInfoChanges}
-                >
-                  <i className='bi bi-floppy'></i>
+                <button type='submit' className='theme-primary btn-solid' disabled={isSavingPersonalInfo || !hasPersonalInfoChanges}>
+                  <Save size='1em' aria-hidden='true' />
                   {isSavingPersonalInfo ? 'Saving...' : 'Save Changes'}
                 </button>
               </div>
@@ -295,12 +271,9 @@ export default function UserDetails() {
 
         <details className='accordion-item' name='user-detail-section'>
           <summary className='accordion-header'>
-            <span className='bi bi-key me-3'></span>Update Password
-            <svg
-              className='accordion-icon'
-              xmlns='http://www.w3.org/2000/svg'
-              viewBox='0 0 16 16'
-            >
+            <KeyRound size='1em' className='me-3' aria-hidden='true' />
+            Update Password
+            <svg className='accordion-icon' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'>
               <path d='m2 5 6 6 6-6' />
             </svg>
           </summary>
@@ -310,31 +283,19 @@ export default function UserDetails() {
                 <label htmlFor='newPassword' className='form-label'>
                   New Password
                 </label>
-                <input
-                  type='password'
-                  className='form-control'
-                  id='newPassword'
-                  placeholder='Enter new password'
-                  autoComplete='new-password'
-                />
+                <input type='password' className='form-control' id='newPassword' placeholder='Enter new password' autoComplete='new-password' />
               </div>
 
               <div className='form-field col-6 mb-5'>
                 <label htmlFor='confirmPassword' className='form-label'>
                   Confirm New Password
                 </label>
-                <input
-                  type='password'
-                  className='form-control'
-                  id='confirmPassword'
-                  placeholder='Confirm new password'
-                  autoComplete='new-password'
-                />
+                <input type='password' className='form-control' id='confirmPassword' placeholder='Confirm new password' autoComplete='new-password' />
               </div>
 
               <div className='d-flex justify-content-end gap-3 mt-auto'>
                 <button type='submit' className='theme-primary btn-solid'>
-                  <i className='bi bi-floppy'></i>
+                  <Save size='1em' aria-hidden='true' />
                   Save
                 </button>
               </div>

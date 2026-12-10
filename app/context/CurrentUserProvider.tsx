@@ -9,7 +9,7 @@ interface CurrentUserProviderProps {
   children: ReactNode;
 }
 
-export default function CurrentUserProvider({ children, }: CurrentUserProviderProps) {
+export default function CurrentUserProvider({ children }: CurrentUserProviderProps) {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [isCheckingSession, setIsCheckingSession] = useState(true);
 

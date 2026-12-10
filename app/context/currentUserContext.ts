@@ -9,17 +9,13 @@ export interface CurrentUserContextValue {
   refreshCurrentUser: () => Promise<void>;
 }
 
-export const CurrentUserContext = createContext<CurrentUserContextValue | null>(
-  null
-);
+export const CurrentUserContext = createContext<CurrentUserContextValue | null>(null);
 
 export function useCurrentUser(): CurrentUserContextValue {
   const context = useContext(CurrentUserContext);
 
   if (!context) {
-    throw new Error(
-      'useCurrentUser must be used within a CurrentUserProvider.'
-    );
+    throw new Error('useCurrentUser must be used within a CurrentUserProvider.');
   }
 
   return context;

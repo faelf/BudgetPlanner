@@ -1,3 +1,4 @@
+import { ChevronDown, CircleUserRound, LogOut, UsersRound } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 
 import { logoutUser } from '../../services/authApi';
@@ -36,15 +37,17 @@ export default function Header({ currentUser }: HeaderProps) {
             aria-controls='navbarNav'
             aria-expanded='false'
             aria-label='Toggle navigation'
-            >
+          >
             <span className='navbar-toggler-icon' aria-hidden='true'></span>
           </button>
         )}
 
         <dialog className='drawer drawer-start' tabIndex={-1} id='navbarNav' aria-labelledby='navbarNavLabel'>
           <div className='drawer-header'>
-            <h1 className='drawer-title' id='navbarNavLabel'>Budget Planner</h1>
-            <button type='button' className='btn-close' data-bs-dismiss='drawer' aria-label='Close' ></button>
+            <h1 className='drawer-title' id='navbarNavLabel'>
+              Budget Planner
+            </h1>
+            <button type='button' className='btn-close' data-bs-dismiss='drawer' aria-label='Close'></button>
           </div>
 
           <div className='drawer-body'>
@@ -52,20 +55,21 @@ export default function Header({ currentUser }: HeaderProps) {
               {currentUser && (
                 <>
                   <li className='nav-item'>
-                    <NavLink className='nav-link' to='/dashboard'>Dashboard</NavLink>
+                    <NavLink className='nav-link' to='/dashboard'>
+                      Dashboard
+                    </NavLink>
                   </li>
                   <li className='nav-item'>
-                    <button className='nav-link' type='button' data-bs-toggle='menu' data-bs-placement='bottom' aria-expanded='false' >
-                      Admin<i className='bi bi-chevron-down fs-xs'></i>
+                    <button className='nav-link' type='button' data-bs-toggle='menu' data-bs-placement='bottom' aria-expanded='false'>
+                      Admin
+                      <ChevronDown size='1em' className='fs-xs' aria-hidden='true' />
                     </button>
                     <div className='menu menu-translucent'>
                       <Link className='menu-item' to='/users'>
-                        <i className='bi bi-people-fill'></i>
+                        <UsersRound size='1em' aria-hidden='true' />
                         <span className='menu-item-content'>
                           Users
-                          <small className='menu-item-description'>
-                            Manage users details
-                          </small>
+                          <small className='menu-item-description'>Manage users details</small>
                         </span>
                       </Link>
                     </div>
@@ -87,32 +91,22 @@ export default function Header({ currentUser }: HeaderProps) {
             >
               {currentUser.username || 'username'}
               <span className='avatar avatar-xs'>
-                <img
-                  className='avatar-img'
-                  src='https://i.pravatar.cc/150?u=rafael'
-                  alt='User avatar'
-                />
+                <img className='avatar-img' src='https://i.pravatar.cc/150?u=rafael' alt='User avatar' />
               </span>
             </button>
 
             <div className='menu menu-translucent'>
               <Link className='menu-item' to='/profile'>
-                <i className='bi bi-person-circle'></i>
+                <CircleUserRound size='1em' aria-hidden='true' />
                 <span className='menu-item-content'>
                   Profile
-                  <small className='menu-item-description'>
-                    Edit your personal information
-                  </small>
+                  <small className='menu-item-description'>Edit your personal information</small>
                 </span>
               </Link>
               <ThemeMenu variant='menuItem' />
               <hr className='menu-divider' />
-              <button
-                className='menu-item theme-danger'
-                type='button'
-                onClick={handleLogout}
-              >
-                <i className='bi bi-box-arrow-right'></i>
+              <button className='menu-item theme-danger' type='button' onClick={handleLogout}>
+                <LogOut size='1em' aria-hidden='true' />
                 <span className='menu-item-content'>
                   Log out
                   <small className='menu-item-description'>End session</small>

@@ -10,11 +10,7 @@ interface ProtectedRouteProps {
   children: ReactNode;
 }
 
-export default function ProtectedRoute({
-  isCheckingSession,
-  currentUser,
-  children,
-}: ProtectedRouteProps) {
+export default function ProtectedRoute({ isCheckingSession, currentUser, children }: ProtectedRouteProps) {
   if (isCheckingSession) {
     return <LoadingScreen message='Checking session...' />;
   }

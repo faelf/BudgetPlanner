@@ -32,9 +32,7 @@ export default function Users() {
         }
       } catch (error) {
         if (!isCancelled) {
-          setErrorMessage(
-            error instanceof Error ? error.message : 'Something went wrong'
-          );
+          setErrorMessage(error instanceof Error ? error.message : 'Something went wrong');
         }
       } finally {
         if (!isCancelled) {
@@ -68,11 +66,7 @@ export default function Users() {
     <div className='2xl:container'>
       <h2>Users</h2>
 
-      <Table
-        columns={USER_TABLE_COLUMNS}
-        rows={userTableRows}
-        onRowClick={(selectedRow) => navigate(`/users/${selectedRow.id}`)}
-      />
+      <Table columns={USER_TABLE_COLUMNS} rows={userTableRows} onRowClick={(selectedRow) => navigate(`/users/${selectedRow.id}`)} />
     </div>
   );
 }

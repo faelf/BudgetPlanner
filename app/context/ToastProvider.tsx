@@ -28,9 +28,7 @@ export default function ToastProvider({ children }: ToastProviderProps) {
       timeoutIdsRef.current.delete(toastId);
     }
 
-    setActiveToasts((previousToasts) =>
-      previousToasts.filter((toast) => toast.id !== toastId)
-    );
+    setActiveToasts((previousToasts) => previousToasts.filter((toast) => toast.id !== toastId));
   }, []);
 
   const showToast = useCallback(
@@ -38,10 +36,7 @@ export default function ToastProvider({ children }: ToastProviderProps) {
       const toastId = nextToastIdRef.current++;
       const durationMs = options.durationMs ?? DEFAULT_TOAST_DURATION_MS;
 
-      setActiveToasts((previousToasts) => [
-        ...previousToasts,
-        { id: toastId, ...options },
-      ]);
+      setActiveToasts((previousToasts) => [...previousToasts, { id: toastId, ...options }]);
 
       if (durationMs > 0) {
         const timeoutId = window.setTimeout(() => {

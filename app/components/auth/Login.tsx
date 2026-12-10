@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { loginUser } from '../../services/authApi';
 import type { LoginCredentials } from '../../types/user';
 
+import { CircleAlert, KeyRound, UserRound } from 'lucide-react';
+
 interface LoginProps {
   onSwitchToRegister: () => void;
 }
@@ -28,9 +30,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
     setErrorMessage(null);
   }
 
-  async function handleFormSubmit(
-    event: React.SubmitEvent<HTMLFormElement>
-  ): Promise<void> {
+  async function handleFormSubmit(event: React.SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
     try {
@@ -48,16 +48,12 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
   }
 
   return (
-    <form
-      className='form-grid bg-1 shadow-lg'
-      onSubmit={handleFormSubmit}
-      autoComplete='on'
-    >
+    <form className='form-grid bg-1 shadow-lg' onSubmit={handleFormSubmit} autoComplete='on'>
       <h2 className='m-0'>Login</h2>
 
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className='bi bi-person-fill'></i>
+          <UserRound size='1em' />
         </div>
         <input
           className='form-ghost'
@@ -73,7 +69,7 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
 
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className='bi bi-key-fill'></i>
+          <KeyRound size='1em' />
         </div>
         <input
           className='form-ghost'
@@ -87,27 +83,20 @@ export default function Login({ onSwitchToRegister }: LoginProps) {
         />
       </label>
 
-      <button
-        type='submit'
-        className='theme-inverse btn-solid btn-styled w-100'
-      >
+      <button type='submit' className='theme-inverse btn-solid btn-styled w-100'>
         Login
       </button>
 
       {errorMessage && (
         <div className='alert theme-danger d-flex align-items-center'>
-          <i className='bi bi-exclamation-circle-fill'></i>
+          <CircleAlert size='1em' aria-hidden='true' />
           <p>{errorMessage}</p>
         </div>
       )}
 
       <p className='d-flex align-items-center justify-content-center'>
         Don&apos;t have an account?{' '}
-        <button
-          type='button'
-          className='btn btn-link'
-          onClick={onSwitchToRegister}
-        >
+        <button type='button' className='btn btn-link' onClick={onSwitchToRegister}>
           Register
         </button>
       </p>

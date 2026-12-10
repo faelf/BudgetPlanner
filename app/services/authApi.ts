@@ -1,8 +1,6 @@
 import type { LoginCredentials, User } from '../types/user';
 
-export type LoginResult =
-  | { ok: true; user: User }
-  | { ok: false; errorMessage: string };
+export type LoginResult = { ok: true; user: User } | { ok: false; errorMessage: string };
 
 export async function fetchCurrentUser(): Promise<User | null> {
   const response = await fetch('/api/auth/me', {
@@ -16,9 +14,7 @@ export async function fetchCurrentUser(): Promise<User | null> {
   return response.json();
 }
 
-export async function loginUser(
-  credentials: LoginCredentials
-): Promise<LoginResult> {
+export async function loginUser(credentials: LoginCredentials): Promise<LoginResult> {
   const response = await fetch('/api/auth/login', {
     method: 'POST',
     headers: {
@@ -31,10 +27,7 @@ export async function loginUser(
   const responseBody = await response.json();
 
   if (!response.ok) {
-    const errorMessage =
-      typeof responseBody.detail === 'string'
-        ? responseBody.detail
-        : 'Invalid username or password';
+    const errorMessage = typeof responseBody.detail === 'string' ? responseBody.detail : 'Invalid username or password';
 
     return { ok: false, errorMessage };
   }

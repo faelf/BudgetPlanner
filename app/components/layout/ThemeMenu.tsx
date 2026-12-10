@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Check, MoonStar, Palette, Sun } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 type ThemeMode = 'light' | 'dark';
 
@@ -8,7 +10,7 @@ interface ThemeOption {
   mode: ThemeMode;
   label: string;
   description: string;
-  iconClassName: string;
+  icon: LucideIcon;
 }
 
 const THEME_OPTIONS: ThemeOption[] = [
@@ -16,13 +18,13 @@ const THEME_OPTIONS: ThemeOption[] = [
     mode: 'light',
     label: 'Light',
     description: 'White theme',
-    iconClassName: 'bi bi-brightness-high-fill',
+    icon: Sun,
   },
   {
     mode: 'dark',
     label: 'Dark',
     description: 'Black theme',
-    iconClassName: 'bi bi-moon-stars-fill',
+    icon: MoonStar,
   },
 ];
 
@@ -49,19 +51,14 @@ export default function ThemeMenu({ variant }: ThemeMenuProps) {
 
   const themeOptionsMenu = (
     <div className='menu'>
-      {THEME_OPTIONS.map((option) => (
-        <button
-          key={option.mode}
-          className={`menu-item ${activeTheme === option.mode ? 'selected' : ''}`}
-          type='button'
-          onClick={() => setActiveTheme(option.mode)}
-        >
-          <i className={option.iconClassName}></i>
+      {THEME_OPTIONS.map(({ mode, label, description, icon: Icon }) => (
+        <button key={mode} className={`menu-item ${activeTheme === mode ? 'selected' : ''}`} type='button' onClick={() => setActiveTheme(mode)}>
+          <Icon size='1em' aria-hidden='true' />
           <div className='menu-item-content'>
-            {option.label}
-            <small className='menu-item-description'>{option.description}</small>
+            {label}
+            <small className='menu-item-description'>{description}</small>
           </div>
-          <i className='menu-item-check bi bi-check'></i>
+          <Check size='1em' className='menu-item-check' aria-hidden='true' />
         </button>
       ))}
     </div>
@@ -77,7 +74,7 @@ export default function ThemeMenu({ variant }: ThemeMenuProps) {
           data-bs-placement='bottom'
           aria-expanded='false'
         >
-          <i className='bi bi-palette-fill'></i>
+          <Palette size='1em' aria-hidden='true' />
           <span>Change Theme</span>
         </button>
         {themeOptionsMenu}
@@ -88,12 +85,10 @@ export default function ThemeMenu({ variant }: ThemeMenuProps) {
   return (
     <div className='submenu'>
       <button className='menu-item' type='button'>
-        <i className='bi bi-palette-fill'></i>
+        <Palette size='1em' aria-hidden='true' />
         <span className='menu-item-content'>
           Theme
-          <small className='menu-item-description'>
-            Change between light and dark
-          </small>
+          <small className='menu-item-description'>Change between light and dark</small>
         </span>
       </button>
       {themeOptionsMenu}

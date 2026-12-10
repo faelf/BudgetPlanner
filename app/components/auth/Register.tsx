@@ -1,18 +1,16 @@
 import { useState } from 'react';
 
 import { registerUser } from '../../services/userApi';
-import type {
-  FieldValidationError,
-  RegistrationPayload,
-} from '../../types/user';
+import type { FieldValidationError, RegistrationPayload } from '../../types/user';
+
+import { CircleAlert, KeyRound, Mail, UserRound } from 'lucide-react';
 
 interface RegisterProps {
   onSwitchToLogin: () => void;
 }
 
 export default function Register({ onSwitchToLogin }: RegisterProps) {
-  const [validationError, setValidationError] =
-    useState<FieldValidationError | null>(null);
+  const [validationError, setValidationError] = useState<FieldValidationError | null>(null);
   const [formData, setFormData] = useState<RegistrationPayload>({
     username: '',
     email: '',
@@ -32,9 +30,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
     }
   }
 
-  async function handleFormSubmit(
-    event: React.SubmitEvent<HTMLFormElement>
-  ): Promise<void> {
+  async function handleFormSubmit(event: React.SubmitEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
 
     try {
@@ -61,11 +57,9 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
     <form className='form-grid bg-1 shadow-lg' onSubmit={handleFormSubmit}>
       <h2 className='m-0'>Register</h2>
 
-      <label
-        className={`form-control form-adorn${isUsernameInvalid ? ' is-invalid' : ''}`}
-      >
+      <label className={`form-control form-adorn${isUsernameInvalid ? ' is-invalid' : ''}`}>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className='bi bi-person-fill'></i>
+          <UserRound size='1em' />
         </div>
         <input
           className='form-ghost'
@@ -78,19 +72,15 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
         />
       </label>
 
-      <label
-        className={`form-control form-adorn${isEmailInvalid ? ' is-invalid' : ''}`}
-      >
+      <label className={`form-control form-adorn${isEmailInvalid ? ' is-invalid' : ''}`}>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className='bi bi-envelope-fill'></i>
+          <Mail size='1em' />
         </div>
         <input
           className='form-ghost'
           type='email'
           name='email'
-          placeholder={
-            isEmailInvalid ? validationError.message : 'Enter your email'
-          }
+          placeholder={isEmailInvalid ? validationError.message : 'Enter your email'}
           value={formData.email}
           onChange={handleInputChange}
           autoComplete='email'
@@ -99,7 +89,7 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
 
       <label className='form-control form-adorn'>
         <div className='form-adorn-icon' aria-hidden='true'>
-          <i className='bi bi-key-fill'></i>
+          <KeyRound size='1em' />
         </div>
         <input
           className='form-ghost'
@@ -112,27 +102,20 @@ export default function Register({ onSwitchToLogin }: RegisterProps) {
         />
       </label>
 
-      <button
-        type='submit'
-        className='theme-inverse btn-solid btn-styled w-100'
-      >
+      <button type='submit' className='theme-inverse btn-solid btn-styled w-100'>
         Register
       </button>
 
       {validationError && (
         <div className='alert theme-danger d-flex align-items-center'>
-          <i className='bi bi-exclamation-circle-fill'></i>
+          <CircleAlert size='1em' aria-hidden='true' />
           <p>{validationError.message}</p>
         </div>
       )}
 
       <p className='d-flex align-items-center justify-content-center'>
         Already have an account?{' '}
-        <button
-          type='button'
-          className='btn btn-link'
-          onClick={onSwitchToLogin}
-        >
+        <button type='button' className='btn btn-link' onClick={onSwitchToLogin}>
           Login
         </button>
       </p>

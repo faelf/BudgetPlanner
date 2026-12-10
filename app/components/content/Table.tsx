@@ -27,7 +27,7 @@ export default function Table({ columns, rows, onRowClick }: TableProps) {
 
         <tbody>
           {rows.map((row, rowIndex) => (
-            <tr key={row.id ?? rowIndex} onClick={() => onRowClick?.(row)} className={onRowClick ? 'cursor-pointer' : ''} >
+            <tr key={row.id ?? rowIndex} onClick={() => onRowClick?.(row)} className={onRowClick ? 'cursor-pointer' : ''}>
               {columns.map((column) => (
                 <td className='px-5' key={column.key} data-cell={column.label}>
                   {row[column.key]}

@@ -18,25 +18,14 @@ function AuthenticatedLayout() {
   return (
     <>
       <Header currentUser={currentUser} />
-      <ProtectedRoute
-        isCheckingSession={isCheckingSession}
-        currentUser={currentUser}
-      >
+      <ProtectedRoute isCheckingSession={isCheckingSession} currentUser={currentUser}>
         <Routes>
           <Route path='/' element={<Dashboard />} />
           <Route path='dashboard' element={<Dashboard />} />
           <Route path='users' element={<Users />} />
           <Route path='profile' element={<Profile />} />
           <Route path='users/:userId' element={<UserDetails />} />
-          <Route
-            path='*'
-            element={
-              <ErrorScreen
-                title='Page not found'
-                message='The page you are looking for does not exist.'
-              />
-            }
-          />
+          <Route path='*' element={<ErrorScreen title='Page not found' message='The page you are looking for does not exist.' />} />
         </Routes>
       </ProtectedRoute>
     </>
